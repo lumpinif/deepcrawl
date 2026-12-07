@@ -26,7 +26,8 @@
     "@deepcrawl/db-auth": "workspace:*",
     "@neondatabase/serverless": "catalog:",
     "drizzle-orm": "catalog:",
-    "stoker": "catalog:"
+    "stoker": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",

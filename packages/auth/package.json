@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "check": "pnpm typecheck && biome ci .",
     "fix": "biome check . --write",
-    "auth:generate": "dotenv -e ../../apps/app/.env -- pnpm dlx @better-auth/cli@latest generate --output ../db/db-auth/src/db/schema.ts -y && biome check ../db/db-auth/src/db/schema.ts --write && turbo typecheck --filter=@deepcrawl/db-auth",
+    "auth:generate": "dotenv -e ../../apps/app/.env -- pnpm dlx auth@^1.7.29 generate --output ../db/db-auth/src/db/schema.ts -y && biome check ../db/db-auth/src/db/schema.ts --write && turbo typecheck --filter=@deepcrawl/db-auth",
     "email:dev": "email dev --dir src/templates",
     "email:export": "email export --dir src/templates"
   },
@@ -26,10 +26,11 @@
     "authentication"
   ],
   "dependencies": {
-    "@better-auth/passkey": "^1.4.18",
+    "@better-auth/api-key": "catalog:",
+    "@better-auth/passkey": "catalog:",
     "@deepcrawl/runtime": "workspace:*",
     "@react-email/components": "^0.5.7",
-    "better-auth-harmony": "^1.2.5",
+    "better-auth-harmony": "^1.3.2",
     "react": "catalog:",
     "react-email": "^4.3.2",
     "resend": "^6.9.1"

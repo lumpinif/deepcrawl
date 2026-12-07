@@ -120,6 +120,10 @@ const ENHANCED_ERROR_CODES = {
     en: 'Authentication challenge not found. Please try again.',
     es: 'Desafío de autenticación no encontrado. Intenta de nuevo.',
   },
+  SESSION_NOT_FRESH: {
+    en: 'For your security, please sign out and sign in again before doing this.',
+    es: 'Por seguridad, cierra sesión y vuelve a iniciarla antes de hacer esto.',
+  },
   FAILED_TO_VERIFY_REGISTRATION: {
     en: 'Failed to verify passkey registration. Please try again.',
     es: 'Error al verificar el registro de la clave de acceso. Intenta de nuevo.',

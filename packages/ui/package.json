@@ -63,7 +63,8 @@
     "sonner": "catalog:",
     "streamdown": "^1.6.11",
     "tailwind-merge": "^3.4.0",
-    "vaul": "catalog:"
+    "vaul": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@deepcrawl/eslint-config": "workspace:*",

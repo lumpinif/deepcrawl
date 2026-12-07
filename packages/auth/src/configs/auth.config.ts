@@ -1,3 +1,4 @@
+import { apiKey } from '@better-auth/api-key';
 import { passkey } from '@better-auth/passkey';
 import { getDrizzleDB, schema } from '@deepcrawl/db-auth';
 import {
@@ -16,7 +17,6 @@ import type { BetterAuthOptions } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
   admin,
-  apiKey,
   lastLoginMethod,
   magicLink,
   multiSession,
@@ -230,19 +230,19 @@ export function createAuthConfig(env: Env) {
     trustedOrigins,
     database: drizzleAdapter(db, { provider: 'pg', schema: schema }),
     session: {
-      storeSessionInDatabase: true, // Store sessions in both DB and secondary storage
-      preserveSessionInDatabase: false, // Clean up DB when removing from secondary storage
       cookieCache: COOKIE_CACHE_CONFIG,
     },
     plugins: [
+      // `as const` keeps `plugins` a tuple. Better Auth only infers plugin fields
+      // (e.g. admin's `banned`) on session types from a tuple.
       ...(USE_OAUTH_PROXY
-        ? [
+        ? ([
             oAuthProxy({
               currentURL: baseAuthURL,
               productionURL: useAuthWorker ? authOrigin : appOrigin,
             }),
-          ]
-        : []),
+          ] as const)
+        : ([] as const)),
       admin(),
       oneTap(),
       openAPI(),
@@ -273,7 +273,7 @@ export function createAuthConfig(env: Env) {
             '/sign-up/email',
           ];
           if (defaultPaths.includes(ctx.path)) {
-            return ctx.params?.id ? ctx.params.id : ctx.path.split('/').pop();
+            return ctx.params?.id || ctx.path.split('/').pop() || null;
           }
 
           return null;
@@ -287,8 +287,17 @@ export function createAuthConfig(env: Env) {
         enableSessionForAPIKeys: true,
         apiKeyHeaders: ['x-api-key'],
         enableMetadata: true,
+        schema: {
+          apikey: {
+            fields: {
+              // The plugin calls the key owner `referenceId`. All our keys are
+              // user-owned, so keep it on the existing `user_id` column.
+              referenceId: 'userId',
+            },
+          },
+        },
         permissions: {
-          defaultPermissions: async (userId, ctx) => {
+          defaultPermissions: async (referenceId, ctx) => {
             // Fetch user role or other data to determine permissions
             return {
               // api.deepcrawl.dev services endpoints
@@ -482,7 +491,12 @@ export function createAuthConfig(env: Env) {
           }
         : {}),
     },
-    rateLimit: AUTHENTICATION_RATE_LIMIT_CONFIG,
+    rateLimit: {
+      ...AUTHENTICATION_RATE_LIMIT_CONFIG,
+      // Set explicitly: the default depends on a runtime `NODE_ENV`, which
+      // Cloudflare Workers do not provide, so limits would silently be off.
+      enabled: !isDevelopment,
+    },
   } satisfies BetterAuthOptions;
 
   return config;
