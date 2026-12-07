@@ -207,6 +207,38 @@ deleted by default. To delete old responses, set the number of days to keep them
   may go down later or not at all.
 - Values other than a whole number of at least 1 turn the cleanup off.
 
+### Alerts
+
+The hourly cron can email you when something is wrong. It is off until
+`ALERT_EMAIL_TO` is set, and then checks:
+
+| Problem | What is checked |
+| --- | --- |
+| `api` | Reading `https://example.com` through the API code, without auth, cache or logging |
+| `auth` | The `/ok` endpoint of Better Auth (only with `AUTH_MODE=better-auth`) |
+| `activity-log` | An activity log could not be written in the last two hours |
+| `response-storage` | A response could not be stored in the last two hours |
+| `cleanup` | The cleanup of old responses failed in this run |
+| `d1-size` | The D1 database is 9 GB or larger, or does not answer |
+
+A problem is emailed when it is first seen, then every 24 hours while it lasts.
+The 9 GB limit suits Workers Paid (10 GB per database), not Workers Free (500 MB).
+
+To turn alerts on, set these secrets on the worker. Deploys keep them.
+`RESEND_API_KEY` is also needed; the deploy workflow already sets it.
+
+```bash
+pnpm wrangler secret put ALERT_EMAIL_TO --env production
+pnpm wrangler secret put ALERT_EMAIL_FROM --env production
+```
+
+`ALERT_EMAIL_FROM` must be on a domain that is verified in Resend. To turn alerts
+off, delete `ALERT_EMAIL_TO`.
+
+The check runs inside the worker, so it cannot report that the worker or its cron
+does not run at all, or that Resend is down. Failures that only some requests hit
+are not seen either. Use a Cloudflare Monitor (Alerts > Monitors) for those.
+
 ### API Rate Limiting (Upstash)
 
 Deepcrawl uses **Upstash Redis** (via `@upstash/ratelimit`) to enforce rate

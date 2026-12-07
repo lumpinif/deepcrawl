@@ -204,6 +204,7 @@ tsx src/test.ts
 - **Rate limiting**: Upstash Redis sliding window per operation, rules in `@deepcrawl/runtime`; fails open, and is skipped when Upstash is not configured or `ENABLE_API_RATE_LIMIT=false`
 - **Post-processing**: After the response is returned, `schedulePostProcessing` runs in `waitUntil`: it strips dynamic fields, hashes the response, stores it in `response_record` and writes an `activity_log` row, with `response_hash` null if storing failed (disabled with `ENABLE_ACTIVITY_LOGS=false`)
 - **Retention**: An hourly cron (`src/scheduled/response-retention.ts`) deletes old `response_record` rows when `RESPONSE_RETENTION_DAYS` is at least 1 (default 0 = off)
+- **Alerts**: The same cron runs `src/scheduled/health-check.ts`, which emails problems through Resend (off until the secret `ALERT_EMAIL_TO` is set)
 - **Metrics**: Performance tracking with configurable reporting for all endpoints
 
 ### Key Service Patterns

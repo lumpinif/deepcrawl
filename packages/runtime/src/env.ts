@@ -193,6 +193,24 @@ export const ENV_VARS: readonly EnvVar[] = [
       'From email address. Display name is derived from NEXT_PUBLIC_BRAND_NAME.',
     example: '',
   },
+  {
+    key: 'ALERT_EMAIL_TO',
+    group: 'Email',
+    targets: ['worker-v0'],
+    description:
+      'Receives API health alerts. Alerts are off while this is empty. Needs ALERT_EMAIL_FROM and RESEND_API_KEY.',
+    example: '',
+    secret: true,
+  },
+  {
+    key: 'ALERT_EMAIL_FROM',
+    group: 'Email',
+    targets: ['worker-v0'],
+    description:
+      'Sender of API health alerts, on a domain that is verified in Resend.',
+    example: '',
+    secret: true,
+  },
 
   {
     key: 'UPSTASH_REDIS_REST_URL',

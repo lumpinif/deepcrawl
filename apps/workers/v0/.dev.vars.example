@@ -24,6 +24,12 @@ GOOGLE_CLIENT_SECRET=
 # Resend API key (optional).
 RESEND_API_KEY=
 
+# Receives API health alerts. Alerts are off while this is empty. Needs ALERT_EMAIL_FROM and RESEND_API_KEY.
+ALERT_EMAIL_TO=
+
+# Sender of API health alerts, on a domain that is verified in Resend.
+ALERT_EMAIL_FROM=
+
 # Upstash
 # Upstash Redis REST URL (used by API rate limiting). Required only when ENABLE_API_RATE_LIMIT=true.
 UPSTASH_REDIS_REST_URL=
