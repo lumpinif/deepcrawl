@@ -31,9 +31,9 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20.x"
+          # npm trusted publishing (OIDC) needs npm >= 11.5.1, bundled with Node 24.
+          node-version: "24.x"
           cache: "pnpm"
-          registry-url: "https://registry.npmjs.org"
 
       - name: Determine pnpm store path
         run: echo "STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
@@ -77,8 +77,8 @@ jobs:
           # token for forks/local testing.
           GITHUB_TOKEN: ${{ secrets.RELEASE_GH_TOKEN || secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.RELEASE_GH_TOKEN || secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_ACCESS_TOKEN }}
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_ACCESS_TOKEN }}
+          # No npm token: publishing uses the trusted publisher configured on npm
+          # for this workflow file, through the `id-token: write` permission.
           # Prevent Husky git hooks (e.g. pre-push) from blocking CI pushes
           # performed internally by changesets/action.
           HUSKY: "0"
