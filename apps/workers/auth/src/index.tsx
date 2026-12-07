@@ -4,6 +4,7 @@ import createHonoApp from '@auth/lib/hono/create-hono-app';
 import { logDebug } from '@auth/utils/loggers';
 import { API_KEY_CACHE_CONFIG } from '@deepcrawl/auth/configs/constants';
 import { resolveBrandConfigFromEnv } from '@deepcrawl/runtime';
+import { isAPIError } from 'better-auth/api';
 import { createAuth } from './lib/better-auth';
 import { kvPutWithRetry } from './utils/kv';
 
@@ -73,11 +74,21 @@ export default class extends WorkerEntrypoint<AppContext['Bindings']> {
 
     // Use the auth instance for database validation
     const auth = this.getAuthInstance();
-    const sessionData = await auth.api.getSession({
-      headers: new Headers({
-        'x-api-key': apiKey,
-      }),
-    });
+    const sessionData = await auth.api
+      .getSession({
+        headers: new Headers({
+          'x-api-key': apiKey,
+        }),
+      })
+      .catch((error: unknown) => {
+        // A rejected key is an expected result, so return it instead of throwing:
+        // the Workers runtime reports an RPC method that throws as a hung Worker.
+        // https://github.com/cloudflare/workerd/issues/7756
+        if (isAPIError(error) && error.statusCode < 500) {
+          return null;
+        }
+        throw error;
+      });
 
     logDebug(
       `🧑 User session data found: ${Boolean(sessionData?.session && sessionData?.user)}`,

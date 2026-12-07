@@ -1,5 +1,11 @@
 # deepcrawl
 
+## 0.5.7
+
+### Patch Changes
+
+- 5d17961: Update the bundled oRPC client to 1.15.1 and require `zod` 4.6.6 or later, to pick up security fixes
+
 ## 0.5.6
 
 ### Patch Changes
