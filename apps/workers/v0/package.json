@@ -13,6 +13,8 @@
     "startup": "pnpm wrangler check startup --env=production --args=\"--minify\"",
     "clean": "rimraf .wrangler .turbo",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "check": "pnpm typecheck && biome ci .",
     "fix": "biome check . --write",
     "cf-typegen": "wrangler types --c wrangler.jsonc --c ../auth/wrangler.jsonc --env-interface=CloudflareBindings && tsx ./scripts/worker-config-override.ts && pnpm typecheck",
@@ -45,6 +47,7 @@
     "zod-to-json-schema": "^3.25.1"
   },
   "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "0.15.1",
     "@cloudflare/workers-types": "catalog:",
     "@deepcrawl/typescript-config": "workspace:*",
     "@mozilla/readability": "^0.6.0",
@@ -52,6 +55,7 @@
     "@types/node": "catalog:",
     "@types/turndown": "^5.0.6",
     "js-yaml": "^4.3.2",
-    "turndown": "^7.2.2"
+    "turndown": "^7.2.2",
+    "vitest": "^4.1.12"
   }
 }
