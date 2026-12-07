@@ -34,7 +34,20 @@ pnpm gen:openapi
 
 # Run all checks (lint, format, typecheck)
 pnpm check
+
+# Run the tests
+pnpm test
 ```
+
+### Tests
+
+The tests in `test/` run in the Workers runtime with local D1 and KV databases
+that are emptied before every test. `vitest.config.mts` does not read
+`wrangler.jsonc` or `.dev.vars`, so no test can reach production data, and
+outbound requests are mocked. CI runs them in the `Validate` workflow.
+
+`@cloudflare/vitest-pool-workers` is pinned to the last release that works with
+Node 20. Its successor is `@cloudflare/vitest-plugin`, which needs Node 22.
 
 ### Local vs Remote Dev
 

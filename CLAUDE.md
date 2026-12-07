@@ -333,12 +333,18 @@ The project uses Biome for code formatting and linting:
 
 ## Testing
 
-This project uses Vitest for testing the TypeScript SDK. For other parts of the monorepo, manual testing should be done using:
+This project uses Vitest for the TypeScript SDK and the v0 worker. For other parts of the monorepo, manual testing should be done using:
 
 - Development servers (`pnpm dev`)
 - OpenAPI documentation endpoints (`/docs`)
 - Database studio for data verification (`pnpm db:studio` from packages/db/)
 - SDK test files with `tsx` command
+
+### Worker Testing
+
+- Tests in `apps/workers/v0/test/` run in the Workers runtime with local D1 and KV and mocked `fetch`
+- Run with `pnpm test` from `apps/workers/v0`; `pnpm check:ci` and the `Validate` workflow run them too
+- Never point `vitest.config.mts` at `wrangler.jsonc`: its bindings are remote and hold production data
 
 ### SDK Testing
 
