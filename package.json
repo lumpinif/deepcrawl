@@ -62,7 +62,6 @@
     "husky": "catalog:",
     "lint-staged": "catalog:",
     "rimraf": "catalog:",
-    "shadcn": "catalog:",
     "tailwind-scrollbar": "catalog:",
     "tailwindcss": "catalog:",
     "turbo": "catalog:",
