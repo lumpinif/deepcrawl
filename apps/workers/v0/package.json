@@ -20,7 +20,6 @@
     "gen:openapi": "tsx ./scripts/generate-openapi-yaml.ts"
   },
   "dependencies": {
-    "@cloudflare/puppeteer": "^1.0.6",
     "@deepcrawl/auth": "workspace:*",
     "@deepcrawl/contracts": "workspace:*",
     "@deepcrawl/db-auth": "workspace:*",
@@ -32,7 +31,6 @@
     "@hono/zod-validator": "catalog:",
     "@paoramen/cheer-reader": "npm:@jsr/paoramen__cheer-reader@^0.1.2",
     "@scalar/hono-api-reference": "^0.9.40",
-    "@scalar/openapi-to-markdown": "^0.2.45",
     "@upstash/ratelimit": "^2.0.8",
     "@upstash/redis": "^1.36.2",
     "cheerio": "^1.2.0",
@@ -53,7 +51,7 @@
     "@types/js-yaml": "^4.0.9",
     "@types/node": "catalog:",
     "@types/turndown": "^5.0.6",
-    "js-yaml": "^4.1.1",
+    "js-yaml": "^4.3.2",
     "turndown": "^7.2.2"
   }
 }
