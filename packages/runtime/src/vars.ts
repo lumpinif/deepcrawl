@@ -63,6 +63,16 @@ export const WRANGLER_VARS: readonly WranglerVar[] = [
     productionDefault: true,
   },
   {
+    key: 'RESPONSE_RETENTION_DAYS',
+    type: 'number',
+    group: 'Logs',
+    targets: ['worker-v0'],
+    description:
+      'Delete stored responses not seen for this many days (0 = keep forever). Activity logs are kept.',
+    localDefault: 0,
+    productionDefault: 0,
+  },
+  {
     key: 'ENABLE_API_RATE_LIMIT',
     type: 'boolean',
     group: 'Upstash',

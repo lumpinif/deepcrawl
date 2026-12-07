@@ -202,7 +202,8 @@ tsx src/test.ts
   - `ResponseRecordService` and activity logger: store deduplicated responses and activity logs in D1
 - **Storage**: Cloudflare KV for caching (DEEPCRAWL_V0_READ_STORE, DEEPCRAWL_V0_LINKS_STORE), D1 (`DB_V0`) for `activity_log` and `response_record`
 - **Rate limiting**: Upstash Redis sliding window per operation, rules in `@deepcrawl/runtime`; fails open, and is skipped when Upstash is not configured or `ENABLE_API_RATE_LIMIT=false`
-- **Post-processing**: After the response is returned, `schedulePostProcessing` runs in `waitUntil`: it strips dynamic fields, hashes the response, stores it in `response_record` and writes an `activity_log` row (disabled with `ENABLE_ACTIVITY_LOGS=false`)
+- **Post-processing**: After the response is returned, `schedulePostProcessing` runs in `waitUntil`: it strips dynamic fields, hashes the response, stores it in `response_record` and writes an `activity_log` row, with `response_hash` null if storing failed (disabled with `ENABLE_ACTIVITY_LOGS=false`)
+- **Retention**: An hourly cron (`src/scheduled/response-retention.ts`) deletes old `response_record` rows when `RESPONSE_RETENTION_DAYS` is at least 1 (default 0 = off)
 - **Metrics**: Performance tracking with configurable reporting for all endpoints
 
 ### Key Service Patterns

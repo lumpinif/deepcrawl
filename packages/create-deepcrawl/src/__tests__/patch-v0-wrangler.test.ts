@@ -43,17 +43,21 @@ test('patchV0WranglerConfigForDeployment rebuilds production vars from allowlist
     'utf8',
   );
   const data = parse(next) as {
-    vars?: Record<string, string | boolean>;
+    triggers?: { crons?: string[] };
+    vars?: Record<string, string | boolean | number>;
     env?: {
       production?: {
-        vars?: Record<string, string | boolean>;
+        vars?: Record<string, string | boolean | number>;
       };
     };
   };
 
+  // The retention cleanup cron must survive patching.
+  assert.equal(data.triggers?.crons?.length, 1);
   assert.deepEqual(data.env?.production?.vars, {
     AUTH_MODE: 'jwt',
     ENABLE_ACTIVITY_LOGS: true,
+    RESPONSE_RETENTION_DAYS: 0,
     WORKER_NODE_ENV: 'production',
     JWT_ISSUER: 'issuer-1',
     JWT_AUDIENCE: 'audience-1',
@@ -62,6 +66,7 @@ test('patchV0WranglerConfigForDeployment rebuilds production vars from allowlist
   assert.deepEqual(data.vars, {
     AUTH_MODE: 'jwt',
     ENABLE_ACTIVITY_LOGS: true,
+    RESPONSE_RETENTION_DAYS: 0,
     API_URL: 'http://localhost:8080',
     WORKER_NODE_ENV: 'development',
     JWT_ISSUER: 'issuer-1',
@@ -86,10 +91,10 @@ test('patchV0WranglerConfigForDeployment keeps optional jwt vars discoverable wh
     'utf8',
   );
   const data = parse(next) as {
-    vars?: Record<string, string | boolean>;
+    vars?: Record<string, string | boolean | number>;
     env?: {
       production?: {
-        vars?: Record<string, string | boolean>;
+        vars?: Record<string, string | boolean | number>;
       };
     };
   };
@@ -97,6 +102,7 @@ test('patchV0WranglerConfigForDeployment keeps optional jwt vars discoverable wh
   assert.deepEqual(data.env?.production?.vars, {
     AUTH_MODE: 'none',
     ENABLE_ACTIVITY_LOGS: false,
+    RESPONSE_RETENTION_DAYS: 0,
     WORKER_NODE_ENV: 'production',
     JWT_ISSUER: '',
     JWT_AUDIENCE: '',
@@ -105,6 +111,7 @@ test('patchV0WranglerConfigForDeployment keeps optional jwt vars discoverable wh
   assert.deepEqual(data.vars, {
     AUTH_MODE: 'none',
     ENABLE_ACTIVITY_LOGS: false,
+    RESPONSE_RETENTION_DAYS: 0,
     API_URL: 'http://localhost:8080',
     WORKER_NODE_ENV: 'development',
     JWT_ISSUER: '',

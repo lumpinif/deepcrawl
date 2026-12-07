@@ -36,6 +36,20 @@
       "when": 1757384354969,
       "tag": "0004_right_colleen_wing",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796632097163,
+      "tag": "0005_drop_redundant_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796632097509,
+      "tag": "0006_activity_response_hash_index",
+      "breakpoints": true
     }
   ]
 }

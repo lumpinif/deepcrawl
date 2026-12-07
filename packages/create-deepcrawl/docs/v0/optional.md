@@ -21,6 +21,11 @@ Principle:
 - `enableActivityLogs` (Wrangler var `ENABLE_ACTIVITY_LOGS`)
   - Default: `true`
 
+Not prompted, written with its default:
+
+- Wrangler var `RESPONSE_RETENTION_DAYS`: delete stored responses not seen for
+  this many days. Default: `0` (keep forever).
+
 ### API Rate Limiting (Upstash)
 
 Status:

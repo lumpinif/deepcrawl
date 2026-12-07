@@ -47,10 +47,10 @@ test('prepareV0LocalProject aligns local wrangler config and JWT secret files', 
     name?: string;
     routes?: unknown;
     services?: unknown;
-    vars?: Record<string, string | boolean>;
+    vars?: Record<string, string | boolean | number>;
     env?: {
       production?: {
-        vars?: Record<string, string | boolean>;
+        vars?: Record<string, string | boolean | number>;
         services?: unknown;
       };
     };
@@ -63,6 +63,7 @@ test('prepareV0LocalProject aligns local wrangler config and JWT secret files', 
   assert.deepEqual(data.vars, {
     AUTH_MODE: 'jwt',
     ENABLE_ACTIVITY_LOGS: false,
+    RESPONSE_RETENTION_DAYS: 0,
     API_URL: 'http://localhost:8080',
     WORKER_NODE_ENV: 'development',
     JWT_ISSUER: 'issuer-1',
@@ -72,6 +73,7 @@ test('prepareV0LocalProject aligns local wrangler config and JWT secret files', 
   assert.deepEqual(data.env?.production?.vars, {
     AUTH_MODE: 'jwt',
     ENABLE_ACTIVITY_LOGS: false,
+    RESPONSE_RETENTION_DAYS: 0,
     WORKER_NODE_ENV: 'production',
     JWT_ISSUER: 'issuer-1',
     JWT_AUDIENCE: 'audience-1',
@@ -104,10 +106,10 @@ test('prepareV0LocalProject keeps no-auth local config aligned without secret fi
     'utf8',
   );
   const data = parse(next) as {
-    vars?: Record<string, string | boolean>;
+    vars?: Record<string, string | boolean | number>;
     env?: {
       production?: {
-        vars?: Record<string, string | boolean>;
+        vars?: Record<string, string | boolean | number>;
       };
     };
   };
@@ -116,6 +118,7 @@ test('prepareV0LocalProject keeps no-auth local config aligned without secret fi
   assert.deepEqual(data.vars, {
     AUTH_MODE: 'none',
     ENABLE_ACTIVITY_LOGS: true,
+    RESPONSE_RETENTION_DAYS: 0,
     API_URL: 'http://localhost:8080',
     WORKER_NODE_ENV: 'development',
     JWT_ISSUER: '',
@@ -125,6 +128,7 @@ test('prepareV0LocalProject keeps no-auth local config aligned without secret fi
   assert.deepEqual(data.env?.production?.vars, {
     AUTH_MODE: 'none',
     ENABLE_ACTIVITY_LOGS: true,
+    RESPONSE_RETENTION_DAYS: 0,
     WORKER_NODE_ENV: 'production',
     JWT_ISSUER: '',
     JWT_AUDIENCE: '',

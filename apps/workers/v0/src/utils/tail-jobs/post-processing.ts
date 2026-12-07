@@ -17,6 +17,7 @@ import type {
 import type { ORPCContext } from '@/lib/context';
 import { createActivityLogger } from '@/services/analytics/activity-logger.service';
 import { createResponseRecordService } from '@/services/response/response-record.service';
+import { getErrorDetails } from '@/utils/error-details';
 import { logError } from '@/utils/loggers';
 import { extractDynamicsForHash } from './dynamics-handling';
 
@@ -119,15 +120,15 @@ export function schedulePostProcessing(
           });
 
         // store response record only if success is true
-        if (success) {
-          await responseRecordService.storeResponseRecord({
+        const isResponseStored =
+          success &&
+          (await responseRecordService.storeResponseRecord({
             joinedPath,
             optionsHash,
             requestUrl,
             responseHash,
             responseContent: isGetMarkdown ? response : responseForHash, // store canonical content for dedup
-          });
-        }
+          }));
 
         // log activity
         await activityLogger.logActivity({
@@ -139,13 +140,16 @@ export function schedulePostProcessing(
           requestUrl,
           requestOptions,
           executionTimeMs: performance.now() - startedAt,
-          responseHash: success ? responseHash : null, // null if success is false
+          responseHash: isResponseStored ? responseHash : null, // foreign key: null if there is no stored response
           /* dynamic response data fields such as metrics or full error response if success is false */
           responseMetadata: success ? (dynamics ?? null) : response,
           error: success ? undefined : response,
         });
       } catch (err) {
-        logError(`[${joinedPath} Post-processing] failed`, err);
+        logError(
+          `[${joinedPath} Post-processing] failed`,
+          getErrorDetails(err),
+        );
       }
     })(),
   );

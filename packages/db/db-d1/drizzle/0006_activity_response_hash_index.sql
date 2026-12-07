@@ -1,0 +1,1 @@
+CREATE INDEX `idx_activity_response_hash` ON `activity_log` (`response_hash`);

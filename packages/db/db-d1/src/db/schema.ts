@@ -70,8 +70,9 @@ export const activityLog = sqliteTable(
       table.path,
     ),
 
-    // Options hash for future content linking
-    index('idx_activity_request_options').on(table.requestOptions),
+    // Foreign key lookup: deleting a response_record row sets response_hash to
+    // null here, which scans the whole table without this index
+    index('idx_activity_response_hash').on(table.responseHash),
   ],
 );
 
@@ -101,9 +102,6 @@ export const responseRecord = sqliteTable(
     updatedAt: text('updated_at').notNull().default(sql`(datetime('now'))`),
   },
   (table) => [
-    // Response hash lookup
-    index('idx_response_record_response_hash').on(table.responseHash),
-
     // Updated by lookup
     index('idx_response_record_updated_by').on(table.updatedBy),
 
@@ -113,7 +111,7 @@ export const responseRecord = sqliteTable(
     // Path lookup
     index('idx_response_record_path').on(table.path),
 
-    // Updated at lookup
+    // Updated at lookup (retention cleanup)
     index('idx_response_record_updated_at').on(table.updatedAt),
 
     // Created at lookup
