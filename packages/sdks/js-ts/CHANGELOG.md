@@ -1,5 +1,11 @@
 # deepcrawl
 
+## 0.5.6
+
+### Patch Changes
+
+- 977a2ec: docs: add gold sponsor Context.dev to the README
+
 ## 0.5.5
 
 ### Patch Changes
