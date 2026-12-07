@@ -80,12 +80,6 @@
   ],
   "env": {
     "production": {
-      // template:strip-start (needs Email Routing, so not for self-hosters)
-      // The second cron is the weekly check, which is off until the secret
-      // ALERT_EMAIL_TO is set. See "Weekly check" in README.md.
-      "triggers": { "crons": ["17 * * * *", "43 8 * * MON"] },
-      "send_email": [{ "name": "ALERT_EMAIL" }],
-      // template:strip-end
       "vars": {
         "NEXT_PUBLIC_APP_URL": "https://deepcrawl.dev",
         "BETTER_AUTH_URL": "https://auth.deepcrawl.dev",
