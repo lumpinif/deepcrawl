@@ -1,9 +1,11 @@
 import Link from 'next/link';
+import { FooterSponsors } from '@/components/sponsors/footer-sponsors';
 
 export function Footer() {
   return (
     <footer className="py-14 md:py-16">
       <div className="mx-auto px-6 lg:px-8">
+        <FooterSponsors />
         <p className="text-center text-muted-foreground text-sm">
           Built by{' '}
           <Link

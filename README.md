@@ -1,5 +1,21 @@
 # Deepcrawl
 
+<p align="center">
+  <sub>GOLD SPONSOR</sub>
+  <br />
+  <br />
+  <a href="https://link.context.dev/deepcrawl">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./apps/app/public/sponsors/context-dev-logo-blue-white.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./apps/app/public/sponsors/context-dev-logo-blue-black.svg" />
+      <img alt="Context.dev" src="./apps/app/public/sponsors/context-dev-logo-blue-black.svg" height="48" />
+    </picture>
+  </a>
+  <br />
+  <br />
+  <a href="https://link.context.dev/deepcrawl">Context.dev</a>: web search and scrape APIs for AI agents.
+</p>
+
 > WARNING: DO NOT USE DEEPCRAWL IN PRODUCTION RIGHT NOW AS IT IS SUBJECT TO CHANGE AND STILL UNDER RAPID DEVELOPMENT. USE AT YOUR OWN RISK!
 
 **100% free and open-source Firecrawl alternative with better performance and flexibility.**

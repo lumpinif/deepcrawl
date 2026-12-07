@@ -3,6 +3,7 @@ import type { DocsLayoutProps } from 'fumadocs-ui/layouts/docs';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import Link from 'next/link';
 import { DeepcrawlLogoText } from '@/components/deepcrawl-logo';
+import { DocsSponsors } from '@/components/sponsors/docs-sponsors';
 import { source } from './source';
 
 export const baseOptions: BaseLayoutProps = {
@@ -21,6 +22,9 @@ export const docsOptions: DocsLayoutProps = {
   sidebar: {
     className:
       'data-[collapsed=false]:bg-background data-[collapsed=false]:border-none',
+    // The table of contents carries the sponsors from `xl` up; below that it
+    // is hidden, so they move here.
+    footer: <DocsSponsors className="pb-2 xl:hidden" location="docs-sidebar" />,
   },
   links: [
     // {

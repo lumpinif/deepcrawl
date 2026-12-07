@@ -8,6 +8,7 @@ import { notFound } from 'next/navigation';
 import { CopyMarkdownButton } from '@/components/docs/copy-markdown-button';
 import { OpenDocsMenu } from '@/components/docs/open-docs-menu';
 import { getMDXComponents } from '@/components/mdx-components';
+import { DocsSponsors } from '@/components/sponsors/docs-sponsors';
 import { absoluteUrl } from '@/lib/navigation-config';
 import { source } from '@/lib/source';
 
@@ -90,6 +91,7 @@ export default async function Page(props: {
       tableOfContent={{
         style: 'clerk',
         header: <div className="h-4 w-10" />,
+        footer: <DocsSponsors className="mt-6" location="docs-toc" />,
       }}
       toc={page.data.toc}
       // lastUpdate={page.data.lastUpdated}

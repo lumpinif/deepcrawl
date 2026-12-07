@@ -6,6 +6,21 @@ TypeScript SDK for the Deepcrawl API - Web scraping and crawling with comprehens
 [![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
+<p align="center">
+  <sub>GOLD SPONSOR</sub>
+  <br />
+  <br />
+  <a href="https://link.context.dev/deepcrawl">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/lumpinif/deepcrawl/main/apps/app/public/sponsors/context-dev-logo-blue-white.svg" />
+      <img alt="Context.dev" src="https://raw.githubusercontent.com/lumpinif/deepcrawl/main/apps/app/public/sponsors/context-dev-logo-blue-black.svg" height="40" />
+    </picture>
+  </a>
+  <br />
+  <br />
+  <a href="https://link.context.dev/deepcrawl">Context.dev</a>: web search and scrape APIs for AI agents.
+</p>
+
 ## ⚡ **Why Deepcrawl SDK?**
 
 - 🏗️ **oRPC-Powered**: Built on oRPC framework for type-safe RPC

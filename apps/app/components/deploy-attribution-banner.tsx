@@ -6,17 +6,29 @@ import {
   OFFICIAL_APP_URL,
 } from '@deepcrawl/runtime/urls';
 import { cn } from '@deepcrawl/ui/lib/utils';
-import { IconX } from '@tabler/icons-react';
+import { IconArrowUpRight, IconX } from '@tabler/icons-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useSyncExternalStore } from 'react';
+import { SponsorLink } from '@/components/sponsors/sponsor-link';
+import { SponsorLogo } from '@/components/sponsors/sponsor-logo';
+import { getAppRoute } from '@/lib/navigation-config';
+import { getSponsorsFor, type Sponsor, TIER_LABELS } from '@/lib/sponsors';
 
 // Versioned so we can safely change behavior/style in the future.
 const DISMISS_KEY = 'deepcrawl.deployAttributionBanner.dismissed.v1';
 const TOP_OFFSET_CSS_VAR = '--dc-top-banner-offset';
+// Fumadocs reads this to keep the docs sidebar inside the viewport when a
+// banner sits above the layout.
+const FUMADOCS_BANNER_HEIGHT_CSS_VAR = '--fd-banner-height';
 export const BANNER_HEIGHT_PX = 40;
 const GITHUB_REPO_URL = 'https://github.com/lumpinif/deepcrawl';
 
 const OFFICIAL_APEX_DOMAIN = getApexDomainFromUrl(OFFICIAL_APP_URL);
+
+// Sponsors shown in this bar on dashboard routes. Only the first one is
+// rendered for now; rotate through the list here once there are several.
+const APP_BANNER_SPONSORS = getSponsorsFor('app-banner');
 
 export interface DeployAttributionBannerState {
   canRender: boolean;
@@ -97,7 +109,8 @@ export function dismissBanner(): void {
   }
 }
 
-function computeCanRenderBanner(): boolean {
+/** True on deployments that are not served from the official domain. */
+function isSelfHostedDeployment(): boolean {
   if (typeof window === 'undefined') {
     return false;
   }
@@ -114,6 +127,24 @@ function computeCanRenderBanner(): boolean {
   return currentApex !== OFFICIAL_APEX_DOMAIN;
 }
 
+/** The sponsor to show on the current route, if any (dashboard routes only). */
+function getActiveSponsor(): Sponsor | undefined {
+  if (typeof window === 'undefined') {
+    return;
+  }
+
+  const appRoute = getAppRoute();
+  const { pathname } = window.location;
+  const isAppRoute =
+    pathname === appRoute || pathname.startsWith(`${appRoute}/`);
+
+  return isAppRoute ? APP_BANNER_SPONSORS[0] : undefined;
+}
+
+function computeCanRenderBanner(): boolean {
+  return isSelfHostedDeployment() || getActiveSponsor() !== undefined;
+}
+
 function readClientState(): DeployAttributionBannerState {
   const canRender = computeCanRenderBanner();
   if (!canRender) {
@@ -124,7 +155,9 @@ function readClientState(): DeployAttributionBannerState {
     };
   }
 
-  const dismissed = isBannerDismissed();
+  // Only the deploy attribution can be dismissed. On the official site the
+  // bar carries the sponsor alone and stays visible.
+  const dismissed = isSelfHostedDeployment() ? isBannerDismissed() : false;
   return {
     canRender,
     isDismissed: dismissed,
@@ -236,6 +269,12 @@ export function useDeployAttributionBanner(options?: {
 
 export function DeployAttributionBanner({ className }: { className?: string }) {
   const { isRendered } = useDeployAttributionBannerState();
+  const pathname = usePathname();
+
+  // The sponsor only shows on dashboard routes, so re-evaluate on navigation.
+  useEffect(() => {
+    refreshStoreFromClient();
+  }, [pathname]);
 
   useEffect(() => {
     // Offset fixed headers (notably the header-mode logo) when the banner is
@@ -245,6 +284,10 @@ export function DeployAttributionBanner({ className }: { className?: string }) {
         TOP_OFFSET_CSS_VAR,
         isRendered ? `${BANNER_HEIGHT_PX}px` : '0px',
       );
+      document.documentElement.style.setProperty(
+        FUMADOCS_BANNER_HEIGHT_CSS_VAR,
+        isRendered ? `${BANNER_HEIGHT_PX}px` : '0px',
+      );
     } catch {
       // Ignore
     }
@@ -252,6 +295,9 @@ export function DeployAttributionBanner({ className }: { className?: string }) {
     return () => {
       try {
         document.documentElement.style.removeProperty(TOP_OFFSET_CSS_VAR);
+        document.documentElement.style.removeProperty(
+          FUMADOCS_BANNER_HEIGHT_CSS_VAR,
+        );
       } catch {
         // Ignore
       }
@@ -262,6 +308,9 @@ export function DeployAttributionBanner({ className }: { className?: string }) {
     return null;
   }
 
+  const isSelfHosted = isSelfHostedDeployment();
+  const sponsor = getActiveSponsor();
+
   return (
     <div
       className={cn(
@@ -271,56 +320,105 @@ export function DeployAttributionBanner({ className }: { className?: string }) {
       )}
     >
       <div className="flex h-10 w-full items-center justify-center gap-3 px-4">
-        <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs sm:text-sm">
-          <span className="truncate">
-            This app may be deployed with{' '}
-            <code className="rounded-sm bg-muted px-2 py-1 font-mono font-semibold text-foreground text-xs">
-              npm create deepcrawl@latest
-            </code>
-          </span>
-          <span className="text-muted-foreground/50">·</span>
-          <Link
-            className="shrink-0 font-medium text-foreground/90 hover:text-foreground hover:underline"
-            href={GITHUB_REPO_URL}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            GitHub
-          </Link>
-          <span className="text-muted-foreground/50">·</span>
-          <Link
-            className="shrink-0 font-medium text-foreground/90 hover:text-foreground hover:underline"
-            href={OFFICIAL_APP_URL}
-            rel="noopener noreferrer"
-            target="_blank"
-          >
-            deepcrawl.dev is free and open source.
-          </Link>
-        </div>
+        {isSelfHosted ? (
+          <div className="flex min-w-0 items-center gap-2 text-muted-foreground text-xs sm:text-sm">
+            <span className="truncate">
+              Deployed with{' '}
+              <code className="rounded-sm bg-muted px-2 py-1 font-mono font-semibold text-foreground text-xs">
+                npm create deepcrawl@latest
+              </code>
+            </span>
+            <span className="text-muted-foreground/50">·</span>
+            <Link
+              className="shrink-0 font-medium text-foreground/90 hover:text-foreground hover:underline"
+              href={GITHUB_REPO_URL}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              GitHub
+            </Link>
+            {sponsor ? (
+              <>
+                <span className="text-muted-foreground/50 max-lg:hidden">
+                  ·
+                </span>
+                <BannerSponsor
+                  className="max-lg:hidden"
+                  label="Sponsor"
+                  sponsor={sponsor}
+                />
+              </>
+            ) : null}
+          </div>
+        ) : null}
+        {!isSelfHosted && sponsor ? (
+          <BannerSponsor
+            label={TIER_LABELS[sponsor.tier]}
+            showTagline
+            sponsor={sponsor}
+          />
+        ) : null}
 
-        <button
-          aria-label="Dismiss banner"
-          className={cn(
-            'absolute right-4 inline-flex size-7 items-center justify-center rounded-md',
-            'text-muted-foreground hover:bg-accent hover:text-foreground',
-          )}
-          onClick={() => {
-            dismissBanner();
-            try {
-              document.documentElement.style.setProperty(
-                TOP_OFFSET_CSS_VAR,
-                '0px',
-              );
-            } catch {
-              // Ignore
-            }
-          }}
-          title="Dismiss banner"
-          type="button"
-        >
-          <IconX className="size-4" />
-        </button>
+        {isSelfHosted ? (
+          <button
+            aria-label="Dismiss banner"
+            className={cn(
+              'absolute right-4 inline-flex size-7 items-center justify-center rounded-md',
+              'text-muted-foreground hover:bg-accent hover:text-foreground',
+            )}
+            onClick={() => {
+              dismissBanner();
+              try {
+                document.documentElement.style.setProperty(
+                  TOP_OFFSET_CSS_VAR,
+                  '0px',
+                );
+              } catch {
+                // Ignore
+              }
+            }}
+            title="Dismiss banner"
+            type="button"
+          >
+            <IconX className="size-4" />
+          </button>
+        ) : null}
       </div>
     </div>
+  );
+}
+
+function BannerSponsor({
+  sponsor,
+  label,
+  showTagline = false,
+  className,
+}: {
+  sponsor: Sponsor;
+  label: string;
+  showTagline?: boolean;
+  className?: string;
+}) {
+  return (
+    <SponsorLink
+      className={cn(
+        'group inline-flex shrink-0 items-center gap-2.5',
+        className,
+      )}
+      href={sponsor.href}
+      placement="app-banner"
+      sponsorId={sponsor.id}
+    >
+      <span className="font-medium text-muted-foreground text-xs uppercase tracking-wider">
+        {label}
+      </span>
+      <SponsorLogo height={18} sponsor={sponsor} />
+      {showTagline ? (
+        <span className="hidden items-center gap-1 text-muted-foreground text-sm transition-colors group-hover:text-foreground md:inline-flex">
+          {sponsor.tagline}
+          <IconArrowUpRight aria-hidden="true" className="size-4" />
+        </span>
+      ) : null}
+    </SponsorLink>
   );
 }
