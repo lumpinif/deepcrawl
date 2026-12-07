@@ -27,6 +27,7 @@ import { logError, logWarn } from '@/utils/loggers';
 import { RobotsParser } from '@/utils/meta/robots-parser';
 import { SitemapParser } from '@/utils/meta/sitemap-parser';
 import { HTMLRewriterCleaning } from '../html-cleaning/html-cleaning.service';
+import { fetchWithRetry } from './fetch-retry';
 
 interface MetaFilesOptions {
   robots?: boolean;
@@ -108,6 +109,7 @@ export class ScrapeService {
       });
     }
 
+    const deadline = Date.now() + timeoutMs;
     const timeoutId = setTimeout(
       () => abortController.abort('Request timeout'),
       timeoutMs,
@@ -124,14 +126,20 @@ export class ScrapeService {
       const brandedUserAgent = `${baseUserAgent} ${brandToken}Bot/1.0`;
       headers.set('User-Agent', brandedUserAgent);
 
-      const response = await fetch(url, {
-        ...rest,
-        signal: abortController.signal,
-        headers,
-        // always bypass the cache in Cloudflare
-        // cache: 'no-store', // keep in mind that using cache: 'no-cache' will also send a Cache-Control: no-cache header to the origin server, which may affect the response
-        cf: { cacheTtl: 0 }, // more explicit way to bypass the cache in Cloudflare
-      });
+      // All attempts share the one timeout above, so retries never make a
+      // caller wait longer for a page than a single slow attempt does.
+      const response = await fetchWithRetry(
+        () =>
+          fetch(url, {
+            ...rest,
+            signal: abortController.signal,
+            headers,
+            // always bypass the cache in Cloudflare
+            // cache: 'no-store', // keep in mind that using cache: 'no-cache' will also send a Cache-Control: no-cache header to the origin server, which may affect the response
+            cf: { cacheTtl: 0 }, // more explicit way to bypass the cache in Cloudflare
+          }),
+        { deadline, signal: abortController.signal },
+      );
 
       // Clear timeout on successful fetch
       clearTimeout(timeoutId);

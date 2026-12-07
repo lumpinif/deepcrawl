@@ -168,6 +168,14 @@ JWT_ISSUER=deepcrawl
 JWT_AUDIENCE=deepcrawl-api
 ```
 
+### Page Fetch Retries
+
+A page fetch is tried up to three times when the connection is lost or the site
+answers 429, 502, 503 or 504. The waits are about 0.3 and 0.9 seconds, or what
+`Retry-After` asks for up to 3 seconds. If a site asks for more, the request
+fails at once. Other statuses are never retried, and all attempts together stay
+within the 15 second timeout for a page.
+
 ### Activity Logs
 
 Logs are enabled by default across environments.
