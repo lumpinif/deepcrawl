@@ -15,8 +15,13 @@ This is a monorepo containing a web scraping and crawling service with the follo
   - `@deepcrawl/db-d1`: D1 Database schema and Drizzle ORM setup for Cloudflare D1
   - `@deepcrawl/types`: Shared TypeScript types and schemas (includes metrics types)
   - `@deepcrawl/contracts`: API contract definitions for oRPC
+  - `@deepcrawl/runtime`: Shared env resolution used by all apps (auth mode, brand config, rate limit rules, URLs)
   - `@deepcrawl/ui`: shadcn/ui component library
-  - `deepcrawl`: TypeScript SDK for Deepcrawl API
+  - `deepcrawl`: TypeScript SDK for Deepcrawl API (`packages/sdks/js-ts`)
+  - `create-deepcrawl`: CLI that bootstraps and deploys a self-hosted stack (early MVP, v0 worker only)
+- **scripts/**: Root utility scripts, including `scripts/env/` for syncing env vars to local files, Cloudflare secrets and Vercel
+
+See `AUTH_MODES_AND_WORKERS.md` for the internal reference on auth modes and auth backends.
 
 ## Common Commands
 
@@ -191,36 +196,42 @@ tsx src/test.ts
 - **Framework**: Hono.js with Cloudflare Workers
 - **API Pattern**: Dual API approach using both oRPC and Hono/Zod-OpenAPI
 - **Services**:
-  - `ScrapeService`: Web scraping with Puppeteer and Cheerio
-  - `HTMLCleaningService`: Content sanitization and processing
-  - `MetadataService`: Extract page metadata
-  - `LinkService`: Link extraction and normalization
-- **Storage**: Cloudflare KV for caching (DEEPCRAWL_V0_READ_STORE, DEEPCRAWL_V0_LINKS_STORE)
-- **AI**: Cloudflare AI binding for content processing
+  - `ScrapeService`: Fetches pages with `fetch` and parses them with Cheerio (the browser binding is commented out in `wrangler.jsonc`; Puppeteer is not used)
+  - `HTMLRewriterCleaning`: HTML cleaning with HTMLRewriter (default); `cheerio-reader` is the alternative processor, used by default for GitHub URLs
+  - `LinkService`: Link extraction, normalization and links tree building
+  - `ResponseRecordService` and activity logger: store deduplicated responses and activity logs in D1
+- **Storage**: Cloudflare KV for caching (DEEPCRAWL_V0_READ_STORE, DEEPCRAWL_V0_LINKS_STORE), D1 (`DB_V0`) for `activity_log` and `response_record`
+- **Rate limiting**: Upstash Redis sliding window per operation, rules in `@deepcrawl/runtime`; fails open, and is skipped when Upstash is not configured or `ENABLE_API_RATE_LIMIT=false`
+- **Post-processing**: After the response is returned, `schedulePostProcessing` runs in `waitUntil`: it strips dynamic fields, hashes the response, stores it in `response_record` and writes an `activity_log` row (disabled with `ENABLE_ACTIVITY_LOGS=false`)
 - **Metrics**: Performance tracking with configurable reporting for all endpoints
 
 ### Key Service Patterns
 
 - **Dual API System**: Both oRPC and OpenAPI/REST share the same business logic through a unified contract system
   - **oRPC**: Type-safe RPC endpoints at `/rpc/*` for SDK consumption
-  - **OpenAPI**: RESTful endpoints at `/read`, `/links`, `/docs`, `/openapi` for general API access
+  - **OpenAPI**: RESTful endpoints at `/read`, `/links`, `/logs`, `/docs`, `/openapi` for general API access
 - **Context Pattern**: Shared `AppContext` includes Hono context, auth client, service fetchers, user/session data
-- **Middleware Stack** (in order):
+- **Hono Middleware Stack** (in order, see `src/lib/hono/create-hono-app.tsx`):
   1. CORS (`deepCrawlCors`)
-  2. Emoji Favicon
-  3. Logger
-  4. Request ID
-  5. Secure Headers
-  6. Trailing Slash Trimming
-  7. Service Fetcher (for service bindings)
-  8. API Key Auth (non-blocking, attempts authentication)
-  9. Cookie Auth (fallback for dashboard users)
-  10. Require Auth (enforces authentication)
-  11. Pretty JSON
+  2. Trailing Slash Trimming
+  3. Emoji Favicon
+  4. Logger
+  5. Request ID
+  6. Secure Headers
+  7. Connection Info (user IP)
+  8. Service Fetcher (for service bindings)
+  9. JWT Auth (only acts when `AUTH_MODE=jwt`)
+  10. API Key Auth (non-blocking, attempts authentication)
+  11. Cookie Auth (fallback for dashboard users)
+  12. D1 Database
+  13. App Services (`ScrapeService` in context)
+  14. Pretty JSON
+- **Auth enforcement** happens in oRPC, not Hono: the `authed` procedure in `src/orpc.ts` requires a session unless `AUTH_MODE=none`, then each handler applies `rateLimitMiddleware`
 
 ### Frontend (apps/app/)
 
-- **Framework**: Next.js 14 with App Router
+- **Framework**: Next.js 16 with App Router (request interception lives in `proxy.ts`, not `middleware.ts`)
+- **Docs**: Fumadocs, content in `apps/app/content/docs`
 - **Authentication**: Better Auth with multiple providers
 - **UI**: shadcn/ui components with Tailwind CSS
 - **State**: TanStack Query for server state management
@@ -230,8 +241,10 @@ tsx src/test.ts
 - **Framework**: Hono.js with Better Auth
 - **Features**: OAuth providers, passkeys, magic links
 - **Database**: Configured for user management
-- **Authentication Flow**:
-  - **API Key Authentication**: Primary method via `x-api-key` header or Authorization Bearer token
+- **Auth Modes**: `AUTH_MODE` controls how the v0 worker authenticates: `better-auth` (API key + cookie session), `jwt` (verifies `Authorization: Bearer <jwt>`), or `none` (open access). Details in `AUTH_MODES_AND_WORKERS.md`
+- **Better Auth backend**: Either this Auth Worker or the Next.js integrated routes (`apps/app/app/api/auth/[...all]/route.ts`), switched by `NEXT_PUBLIC_USE_AUTH_WORKER`
+- **Authentication Flow** (when `AUTH_MODE=better-auth`):
+  - **API Key Authentication**: Primary method via `x-api-key` header or Authorization Bearer token; uses the `AUTH_WORKER.getSessionWithAPIKey()` RPC (KV cached) when the service binding exists
   - **Cookie Authentication**: Fallback for dashboard users
   - **Service Bindings**: Auth worker communicates with main worker via Cloudflare Service Bindings
 - **Router Structure**: Auth endpoints organized in `router/auth.ts`
@@ -242,7 +255,8 @@ tsx src/test.ts
 2. **Type Safety**: Strict TypeScript configuration across all packages
 3. **Monorepo**: Uses pnpm workspaces with Turbo for build orchestration
 4. **Code Quality**: Biome for formatting/linting, ESLint for additional rules
-5. **Build Tools**: tsup for SDK builds, Turbo for parallel builds across packages
+5. **Build Tools**: tsdown for SDK builds, Turbo for parallel builds across packages
+6. **Releases**: Changesets publishes the `deepcrawl` SDK only; other packages are ignored in `.changeset/config.json`
 
 ## Key Files and Directories
 
@@ -259,6 +273,8 @@ tsx src/test.ts
 
 Key environment variables are defined in `turbo.json` globalEnv section:
 
+- `AUTH_MODE`: `better-auth`, `jwt` or `none`
+- `JWT_SECRET`, `AUTH_JWT_TOKEN`: Only for `AUTH_MODE=jwt` (mint a token with `pnpm jwt:mint`)
 - `BETTER_AUTH_*`: Authentication configuration
 - `DATABASE_URL`: Database connection
 - `RESEND_API_KEY`: Email service
@@ -306,13 +322,12 @@ Both read and links processors follow the same pattern:
 
 ## Code Quality and Formatting
 
-The project uses Biome for code formatting and linting with Ultracite integration:
+The project uses Biome for code formatting and linting:
 
-- **Configuration**: `biome.jsonc` at root level, enhanced by `.claude/CLAUDE.md` rules
+- **Configuration**: `biome.jsonc` at root level
 - **Formatting**: 2-space indentation, single quotes, trailing commas
 - **Linting**: Extended ruleset with accessibility and security rules
 - **Import Organization**: Automatic import sorting enabled
-- **Ultracite**: AI-friendly code generation with strict type safety and accessibility standards
 - **Comprehensive Rules**: 300+ code quality, accessibility, React, TypeScript, and Next.js rules enforced
 
 ## Testing
@@ -338,8 +353,8 @@ The TypeScript SDK has a complete test suite using Vitest:
 The TypeScript SDK (`deepcrawl`) provides:
 
 - **Client library** for Deepcrawl API
-- **Methods**: `getMarkdown()`, `readUrl()`, `getLinks()`, `extractLinks()`, `listLogs()`, `getOneLog()`
-- **Built with tsup** for both CommonJS and ESM formats
+- **Methods**: `getMarkdown()`, `readUrl()`, `extractLinks()`, `listLogs()`, `getOneLog()`, `exportResponse()`
+- **Built with tsdown** for both CommonJS and ESM formats
 - **Published to npm** with version management
 - **RPC-First Design**: Uses oRPC's RPCLink for efficient communication
 - **Universal Runtime Support**: Works in Node.js, browsers, Edge Runtime, and Server Actions
@@ -348,7 +363,8 @@ The TypeScript SDK (`deepcrawl`) provides:
   - `deepcrawl` - Main SDK client (`DeepcrawlApp`)
   - `deepcrawl/types` - All TypeScript types and error classes
   - `deepcrawl/schemas` - All Zod schemas for validation
-  - `deepcrawl/utils` - Utility functions (`formatDuration`, `getMetrics`, `getUserMessage`)
+  - `deepcrawl/types/utils` - Utility functions re-exported from `@deepcrawl/types/utils` (for example `normalizeListLogsPagination`)
+  - `deepcrawl/zod/v4` - Zod v4 re-export
 - **Custom Error Classes** (import from `deepcrawl/types`):
   - `DeepcrawlError`: Base error class
   - `DeepcrawlAuthError`: Authentication failures
@@ -359,6 +375,7 @@ The TypeScript SDK (`deepcrawl`) provides:
   - `DeepcrawlValidationError`: Invalid request parameters
   - `DeepcrawlNotFoundError`: Resource not found
   - `DeepcrawlServerError`: Server-side errors
+  - `DeepcrawlInvalidExportFormatError`, `DeepcrawlLogsInvalidDateRangeError`, `DeepcrawlLogsInvalidSortError`: Logs endpoint errors
 
 ### SDK Import Patterns
 
@@ -375,7 +392,7 @@ import type { ReadUrlOptions, ReadUrlResponse } from "deepcrawl/types";
 import { ReadUrlOptionsSchema } from "deepcrawl/schemas";
 
 // Utilities
-import { formatDuration, getMetrics } from "deepcrawl/utils";
+import { normalizeListLogsPagination } from "deepcrawl/types/utils";
 ```
 
 **Never import types, schemas, or utils from the main `'deepcrawl'` package** - always use the dedicated paths.
@@ -430,7 +447,7 @@ pnpm ui add button  # Example: add button component
 
 ## Code Style Guidelines
 
-Based on `.claude/CLAUDE.md` (Ultracite/Biome rules):
+Based on the Biome rules in `biome.jsonc`:
 
 - **TypeScript**: Use interfaces over types, avoid enums (use maps instead), avoid `any` type, use `export type`/`import type` for types
 - **Programming Style**: Functional and declarative patterns, avoid classes, use arrow functions over function expressions
@@ -447,12 +464,12 @@ Based on `.claude/CLAUDE.md` (Ultracite/Biome rules):
 ## Important Notes
 
 - **Node.js**: Requires Node.js >= 20
-- **Package Manager**: Uses pnpm@10.15.1 with workspaces (NEVER use npm - this project uses pnpm)
+- **Package Manager**: Uses pnpm@10.29.1 with workspaces and a version catalog in `pnpm-workspace.yaml` (NEVER use npm - this project uses pnpm)
 - **Deployment**: Cloudflare Workers for backend services
 - **Database**: Dual database setup - Neon PostgreSQL for auth, Cloudflare D1 for data preservation (both with Drizzle ORM)
 - **Authentication**: Better Auth with multiple providers (GitHub, Google, passkeys, magic links)
 - **UI Components**: shadcn/ui with Tailwind CSS
-- **Build System**: Turbo for monorepo orchestration, tsup for SDK builds
+- **Build System**: Turbo for monorepo orchestration, tsdown for SDK builds
 - **Code Quality**: Biome for formatting/linting (80 char line width, 2-space indentation), ESLint for additional rules
 - **Development Utilities**:
   - Custom logging utilities for development environment (`logDebug`)
