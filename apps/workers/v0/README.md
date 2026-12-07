@@ -190,8 +190,8 @@ deleted by default. To delete old responses, set the number of days to keep them
   list, but the response can no longer be viewed or exported.
 - Apply the D1 migrations first. The cleanup refuses to run without the index
   `idx_activity_response_hash`, because each deletion would scan `activity_log`.
-- Deleted rows do not shrink the database file. SQLite reuses the freed space
-  for new rows.
+- New rows reuse the space of deleted rows. The database size that D1 reports
+  may go down later or not at all.
 - Values other than a whole number of at least 1 turn the cleanup off.
 
 ### API Rate Limiting (Upstash)
