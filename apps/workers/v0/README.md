@@ -207,6 +207,29 @@ deleted by default. To delete old responses, set the number of days to keep them
   may go down later or not at all.
 - Values other than a whole number of at least 1 turn the cleanup off.
 
+### Weekly check
+
+Every Monday a cron can email you if no successful request was logged in the last
+7 days, or if D1 is 9 GB or larger or cannot be queried. It sends nothing when all
+is well, and is off until this secret is set:
+
+```bash
+pnpm wrangler secret put ALERT_EMAIL_TO --env production
+```
+
+The address must be a verified destination address in Cloudflare Email Routing
+(sending to those is free), and the variable `ALERT_EMAIL_FROM` an address on a
+domain with Email Routing. Delete the secret to turn the check off.
+
+Projects made with `create-deepcrawl` come without the cron and the email
+binding. To use the check there, add this to `env.production` in `wrangler.jsonc`,
+and `ALERT_EMAIL_FROM` to its `vars`:
+
+```jsonc
+"triggers": { "crons": ["17 * * * *", "43 8 * * MON"] },
+"send_email": [{ "name": "ALERT_EMAIL" }]
+```
+
 ### API Rate Limiting (Upstash)
 
 Deepcrawl uses **Upstash Redis** (via `@upstash/ratelimit`) to enforce rate

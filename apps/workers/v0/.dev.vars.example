@@ -24,6 +24,9 @@ GOOGLE_CLIENT_SECRET=
 # Resend API key (optional).
 RESEND_API_KEY=
 
+# Receives an email when the weekly check finds a problem. Empty = off.
+ALERT_EMAIL_TO=
+
 # Upstash
 # Upstash Redis REST URL (used by API rate limiting). Required only when ENABLE_API_RATE_LIMIT=true.
 UPSTASH_REDIS_REST_URL=

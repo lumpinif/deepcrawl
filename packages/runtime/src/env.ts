@@ -186,6 +186,15 @@ export const ENV_VARS: readonly EnvVar[] = [
     secret: true,
   },
   {
+    key: 'ALERT_EMAIL_TO',
+    group: 'Email',
+    targets: ['worker-v0'],
+    description:
+      'Receives an email when the weekly check finds a problem. Empty = off.',
+    example: '',
+    secret: true,
+  },
+  {
     key: 'FROM_EMAIL',
     group: 'Email',
     targets: ['dashboard', 'worker-auth'],
