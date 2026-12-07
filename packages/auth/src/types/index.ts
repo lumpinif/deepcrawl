@@ -49,7 +49,7 @@ export type LDSSession = ListDeviceSessions[number]['session'];
  */
 export type ListApiKeys = Awaited<
   ReturnType<AuthInstance['api']['listApiKeys']>
->;
+>['apiKeys'];
 
 /**
  * The type for ApiKey

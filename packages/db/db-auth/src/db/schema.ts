@@ -75,10 +75,13 @@ export const verification = pgTable('verification', {
 
 export const apikey = pgTable('apikey', {
   id: text('id').primaryKey(),
+  configId: text('config_id').default('default').notNull(),
   name: text('name'),
   start: text('start'),
   prefix: text('prefix'),
   key: text('key').notNull(),
+  // Mapped to the api-key plugin's `referenceId` in auth.config.ts. The foreign
+  // key is maintained by hand: `auth:generate` does not emit it.
   userId: text('user_id')
     .notNull()
     .references(() => user.id, { onDelete: 'cascade' }),
@@ -145,6 +148,7 @@ export const invitation = pgTable('invitation', {
   role: text('role'),
   status: text('status').default('pending').notNull(),
   expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
   inviterId: text('inviter_id')
     .notNull()
     .references(() => user.id, { onDelete: 'cascade' }),

@@ -142,7 +142,7 @@ export async function deleteApiKey(keyId: string) {
 
   try {
     // First, get the API key details to check if it's a protected playground key
-    const apiKeys = await auth.api.listApiKeys({
+    const { apiKeys } = await auth.api.listApiKeys({
       headers: requestHeaders,
     });
 

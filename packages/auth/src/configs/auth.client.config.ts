@@ -1,9 +1,8 @@
+import { apiKeyClient } from '@better-auth/api-key/client';
 import { passkeyClient } from '@better-auth/passkey/client';
 import type { BetterAuthClientOptions } from 'better-auth';
 import {
   adminClient,
-  apiKeyClient,
-  genericOAuthClient,
   lastLoginMethodClient,
   magicLinkClient,
   multiSessionClient,
@@ -28,7 +27,6 @@ export function createAuthClientConfig({
       magicLinkClient(),
       organizationClient(),
       multiSessionClient(),
-      genericOAuthClient(),
       lastLoginMethodClient({
         cookieName: LAST_USED_LOGIN_METHOD_COOKIE_NAME,
       }),

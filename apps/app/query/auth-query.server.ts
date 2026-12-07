@@ -175,11 +175,11 @@ export async function authListApiKeys(): Promise<ListApiKeys> {
   const requestHeaders = await headers();
 
   try {
-    const result = await auth.api.listApiKeys({
+    const { apiKeys } = await auth.api.listApiKeys({
       headers: requestHeaders,
     });
 
-    return result;
+    return apiKeys;
   } catch (error) {
     console.error('Failed to fetch API keys:', error);
     throw new Error(

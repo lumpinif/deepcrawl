@@ -40,7 +40,7 @@ async function checkStoredPlaygroundApiKey(
     return { kind: 'unverified' };
   }
 
-  const matched = listed.data?.find((apiKey) => {
+  const matched = listed.data?.apiKeys.find((apiKey) => {
     if (apiKey.name !== PLAYGROUND_API_KEY_NAME) {
       return false;
     }

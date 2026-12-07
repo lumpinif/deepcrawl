@@ -126,7 +126,7 @@ export async function listAccounts(): Promise<ListUserAccounts> {
  * user's API keys
  */
 export async function listApiKeys(): Promise<ListApiKeys> {
-  const { data: apiKeys, error } = await authClient.apiKey.list();
+  const { data, error } = await authClient.apiKey.list();
 
   if (error) {
     console.error(
@@ -136,5 +136,5 @@ export async function listApiKeys(): Promise<ListApiKeys> {
     throw new Error(error.message);
   }
 
-  return apiKeys;
+  return data.apiKeys;
 }

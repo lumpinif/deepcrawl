@@ -22,10 +22,12 @@ import { BASE_APP_PATH } from '@/config';
 import { authClient } from '@/lib/auth.client';
 import {
   getAuthErrorMessage,
+  getEnhancedErrorMessage,
   isWebAuthnCancellationError,
 } from '@/lib/auth-errors';
 import { getAppRoute } from '@/lib/navigation-config';
 import { generatePasskeyName } from '@/lib/passkey-utils';
+import { listAccounts } from '@/query/auth-query.client';
 import { userQueryKeys } from '@/query/query-keys';
 import {
   apiKeysQueryOptionsClient,
@@ -558,13 +560,20 @@ export const useUnlinkSocialProvider = () => {
 
   return useMutation({
     mutationFn: async (providerId: string) => {
-      // Use Better Auth's built-in unlinkAccount method
+      // unlinkAccount selects by the local account row id, not the provider
+      const accounts = await listAccounts();
+      const account = accounts.find((item) => item.providerId === providerId);
+
+      if (!account) {
+        throw new Error('Account not found');
+      }
+
       const result = await authClient.unlinkAccount({
-        providerId,
+        accountId: account.id,
       });
 
       if (result?.error) {
-        throw new Error(result.error.message);
+        throw new Error(getAuthErrorMessage(result.error));
       }
 
       return result;
@@ -620,8 +629,14 @@ export const useAddPasskey = () => {
       console.error('❌ [useAddPasskey] ~ error:', error.message);
       // Only show error toast for actual errors, not cancellations
       if (!isWebAuthnCancellationError(error)) {
+        const reauthMessage = getEnhancedErrorMessage(
+          'SESSION_NOT_FRESH',
+          'en',
+        );
         toast.error(
-          'Failed to add passkey. Please try again or report an issue.',
+          error.message === reauthMessage
+            ? reauthMessage
+            : 'Failed to add passkey. Please try again or report an issue.',
         );
       }
       // Silently handle cancellations - user intentionally cancelled
