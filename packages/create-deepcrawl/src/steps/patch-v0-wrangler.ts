@@ -5,7 +5,7 @@ import type { V0Resources } from './provision-v0-resources.js';
 
 type AuthMode = 'none' | 'jwt';
 
-type WorkerVars = Record<string, string | boolean>;
+type WorkerVars = Record<string, string | boolean | number>;
 type ParsedWranglerConfig = {
   d1_databases?: Array<{
     migrations_dir?: string;
@@ -46,6 +46,7 @@ function buildSharedWorkerVars(input: {
   return {
     AUTH_MODE: input.authMode,
     ENABLE_ACTIVITY_LOGS: input.enableActivityLogs,
+    RESPONSE_RETENTION_DAYS: 0,
     JWT_ISSUER: input.authMode === 'jwt' ? (input.jwtIssuer?.trim() ?? '') : '',
     JWT_AUDIENCE:
       input.authMode === 'jwt' ? (input.jwtAudience?.trim() ?? '') : '',

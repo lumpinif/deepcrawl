@@ -192,15 +192,14 @@ Optimized indexes are defined directly in the schema for common analytics and lo
 - `idx_activity_execution_time`: `(execution_time_ms)` - Performance monitoring (conditional, only non-null)
 - `idx_activity_request_url`: `(request_url)` - URL-based lookups
 - `idx_activity_user_success`: `(user_id, success, path)` - User success rate analysis
-- `idx_activity_request_options`: `(request_options)` - Options-based queries
+- `idx_activity_response_hash`: `(response_hash)` - Foreign key lookup when a `response_record` row is deleted
 
 ### `response_record` Indexes:
 
-- `idx_response_record_response_hash`: `(response_hash)` - Primary lookup by hash
 - `idx_response_record_updated_by`: `(updated_by)` - User-based queries
 - `idx_response_record_options`: `(options_hash)` - Cache lookup by options
 - `idx_response_record_path`: `(path)` - Endpoint-specific queries
-- `idx_response_record_updated_at`: `(updated_at)` - Time-based analytics
+- `idx_response_record_updated_at`: `(updated_at)` - Retention cleanup and time-based analytics
 - `idx_response_record_created_at`: `(created_at)` - Creation time queries
 
 ## Architecture Benefits

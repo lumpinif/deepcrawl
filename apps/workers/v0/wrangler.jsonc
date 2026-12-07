@@ -15,6 +15,9 @@
     }
   ],
   "placement": { "mode": "smart" },
+  // Hourly cleanup of stored responses. Does nothing while
+  // RESPONSE_RETENTION_DAYS is 0. Inherited by env.production.
+  "triggers": { "crons": ["17 * * * *"] },
   "dev": {
     "local_protocol": "http",
     "upstream_protocol": "https",
@@ -42,6 +45,7 @@
     "AUTH_MODE": "better-auth",
     "API_URL": "http://localhost:8080",
     "ENABLE_ACTIVITY_LOGS": true,
+    "RESPONSE_RETENTION_DAYS": 0,
     "WORKER_NODE_ENV": "development",
     "GITHUB_CLIENT_ID": "Ov23litNP2YxhipDUMUJ",
     "NEXT_PUBLIC_GOOGLE_CLIENT_ID": "292200252097-jtgcuinknei9vol7bb7qc7eu8pn44ogk.apps.googleusercontent.com",
@@ -82,6 +86,7 @@
         "AUTH_MODE": "better-auth",
         "API_URL": "https://api.deepcrawl.dev",
         "ENABLE_ACTIVITY_LOGS": true,
+        "RESPONSE_RETENTION_DAYS": 0,
         "WORKER_NODE_ENV": "production",
         "GITHUB_CLIENT_ID": "Ov23litNP2YxhipDUMUJ",
         "NEXT_PUBLIC_GOOGLE_CLIENT_ID": "292200252097-jtgcuinknei9vol7bb7qc7eu8pn44ogk.apps.googleusercontent.com",

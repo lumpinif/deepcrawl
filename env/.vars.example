@@ -48,6 +48,10 @@ PRODUCTION__AUTH_WORKER_NODE_ENV=production
 ENABLE_ACTIVITY_LOGS=true
 PRODUCTION__ENABLE_ACTIVITY_LOGS=true
 
+# Delete stored responses not seen for this many days (0 = keep forever). Activity logs are kept.
+RESPONSE_RETENTION_DAYS=0
+PRODUCTION__RESPONSE_RETENTION_DAYS=0
+
 # OAuth
 # GitHub OAuth client id.
 GITHUB_CLIENT_ID=

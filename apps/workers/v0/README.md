@@ -169,6 +169,31 @@ This is configured in `wrangler.jsonc`:
 
 Set this to `false` to skip writing activity logs.
 
+A request is logged even when its response could not be stored (for example when
+D1 is full). Such a log has no `response`, and exporting it returns 404.
+
+### Stored Response Retention
+
+Every successful response is stored in the D1 table `response_record`, and D1
+databases are limited in size (10 GB on Workers Paid, 500 MB on Free). Nothing is
+deleted by default. To delete old responses, set the number of days to keep them:
+
+```jsonc
+"vars": {
+  "RESPONSE_RETENTION_DAYS": 30 // 0 (default) = keep forever
+}
+```
+
+- A cron trigger runs the cleanup every hour. Each run deletes up to 5,000
+  responses that no request has produced within the retention period.
+- Rows in `activity_log` are kept. Logs whose response was deleted stay in the
+  list, but the response can no longer be viewed or exported.
+- Apply the D1 migrations first. The cleanup refuses to run without the index
+  `idx_activity_response_hash`, because each deletion would scan `activity_log`.
+- Deleted rows do not shrink the database file. SQLite reuses the freed space
+  for new rows.
+- Values other than a whole number of at least 1 turn the cleanup off.
+
 ### API Rate Limiting (Upstash)
 
 Deepcrawl uses **Upstash Redis** (via `@upstash/ratelimit`) to enforce rate

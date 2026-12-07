@@ -1,4 +1,4 @@
-import { eq, type NewResponseRecord, responseRecord } from '@deepcrawl/db-d1';
+import { type NewResponseRecord, responseRecord } from '@deepcrawl/db-d1';
 import type { LinksSuccessResponse } from '@deepcrawl/types/routers/links/types';
 import type { JoinedRequestPath } from '@deepcrawl/types/routers/logs';
 import type { AppVariables, ORPCContext } from '@/lib/context';
@@ -6,6 +6,7 @@ import {
   isLinksResponseWithoutTree,
   isLinksResponseWithTree,
 } from '@/routers/links/links.processor';
+import { getErrorDetails } from '@/utils/error-details';
 import { sha256Hash, stableStringify } from '@/utils/hash/hash-tools';
 import {
   calculateResponseSize,
@@ -109,9 +110,13 @@ export class ResponseRecordService {
   }
 
   /**
-   * store response record with deduplication
+   * Store response record with deduplication.
+   * Never throws: returns false when the response could not be stored, so the
+   * caller can still write the activity log without a reference to it.
    */
-  async storeResponseRecord(params: StoreResponseRecordParams): Promise<void> {
+  async storeResponseRecord(
+    params: StoreResponseRecordParams,
+  ): Promise<boolean> {
     const {
       joinedPath,
       responseContent,
@@ -121,62 +126,45 @@ export class ResponseRecordService {
     } = params;
 
     try {
-      // Check if response already exists
-      const existing = await this.db
-        .select()
-        .from(responseRecord)
-        .where(eq(responseRecord.responseHash, responseHash))
-        .limit(1);
-
-      const now = new Date().toISOString();
       const responseSize = calculateResponseSize(responseContent);
+      const newResponse: NewResponseRecord = {
+        path: joinedPath,
+        responseContent,
+        responseHash,
+        optionsHash,
+        responseSize,
+        updatedBy: this.userId,
+      };
 
-      if (existing.length > 0) {
-        // Response exists - only update timestamp to preserve historical accuracy
-        // Never overwrite responseContent as it corrupts data authenticity
-        await this.db
-          .update(responseRecord)
-          .set({ updatedAt: now, updatedBy: this.userId })
-          .where(eq(responseRecord.responseHash, responseHash));
-
-        logDebug(
-          '[ResponseRecordService] 💽 Existing response record found - timestamp updated',
-          {
-            responseHash,
-            preservedContent: true,
+      // One statement, so an identical concurrent request or the retention
+      // cleanup cannot get in between a lookup and the write.
+      // On conflict only the timestamp changes: never overwrite responseContent,
+      // it would corrupt data authenticity.
+      await this.db
+        .insert(responseRecord)
+        .values(newResponse)
+        .onConflictDoUpdate({
+          target: responseRecord.responseHash,
+          set: {
+            updatedAt: new Date().toISOString(),
+            updatedBy: this.userId,
           },
-        );
-      } else {
-        // New response - insert with deduplication
-        const newResponse: NewResponseRecord = {
-          path: joinedPath,
-          responseContent,
-          responseHash,
-          optionsHash,
-          responseSize,
-          updatedBy: this.userId ?? null,
-        };
+        });
 
-        await this.db.insert(responseRecord).values(newResponse);
-
-        logDebug(
-          '[ResponseRecordService] ✅ Response record stored successfully',
-          {
-            responseHash,
-            requestUrl,
-            responseSize,
-          },
-        );
-      }
+      logDebug('[ResponseRecordService] ✅ Response record stored', {
+        responseHash,
+        requestUrl,
+        responseSize,
+      });
+      return true;
     } catch (error) {
       logError('[ResponseRecordService] ❌ Response record storage failed', {
         responseHash,
         requestUrl,
         optionsHash,
-        error: error instanceof Error ? error.message : String(error),
-        stack: error instanceof Error ? error.stack : undefined,
+        ...getErrorDetails(error),
       });
-      throw error;
+      return false;
     }
   }
 }

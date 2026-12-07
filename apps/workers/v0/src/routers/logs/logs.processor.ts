@@ -50,14 +50,26 @@ interface ReconstructLogEntryParams {
   enableResponseReconstruction: boolean;
 }
 
+function isStoredResponseMissing(
+  activity: ActivityLog,
+  record: ResponseRecord | null,
+): boolean {
+  return activity.success && !record;
+}
+
 /**
  * Helper function to reconstruct a single activity log entry
  */
 function reconstructLogEntry({
   activity,
   record,
-  enableResponseReconstruction: isResponse,
+  enableResponseReconstruction,
 }: ReconstructLogEntryParams): ActivityLogEntry {
+  // A successful request may have no stored response: storing it failed, or the
+  // retention cleanup deleted it. Return the log without `response` then.
+  const isResponse =
+    enableResponseReconstruction && !isStoredResponseMissing(activity, record);
+
   switch (activity.path) {
     case 'read-getMarkdown': {
       if (activity.success) {
@@ -423,6 +435,14 @@ export async function exportResponseByIdAndFormat(
 
   const log = result[0];
   const { activityLog: activity, responseRecord: record } = log;
+
+  if (isStoredResponseMissing(activity, record)) {
+    throw new ORPCError('NOT_FOUND', {
+      status: 404,
+      message: 'The response of this request is not stored',
+      data: { id },
+    });
+  }
 
   // Reconstruct the full response
   const response = reconstructResponse(record, activity);

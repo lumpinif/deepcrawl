@@ -2,6 +2,7 @@ import { activityLog, type NewActivityLog } from '@deepcrawl/db-d1';
 import type { LinksErrorResponse } from '@deepcrawl/types/routers/links/types';
 import type { ReadErrorResponse } from '@deepcrawl/types/routers/read/types';
 import type { AppVariables, ORPCContext } from '@/lib/context';
+import { getErrorDetails } from '@/utils/error-details';
 import { logDebug, logError } from '@/utils/loggers';
 import type { AnyResponseTypes } from '@/utils/tail-jobs/dynamics-handling';
 import type { AnyRequestsOptions } from '@/utils/tail-jobs/post-processing';
@@ -59,13 +60,17 @@ export class ActivityLogger {
       error,
     } satisfies NewActivityLog;
 
-    await this.db
-      .insert(activityLog)
-      .values(logData)
-      .catch((error) => {
-        logError('[ActivityLogger] Failed to log activity:', error);
-        // Don't throw - logging failures shouldn't break the API
+    try {
+      await this.db.insert(activityLog).values(logData);
+    } catch (insertError) {
+      // Don't throw - logging failures shouldn't break the API
+      logError('[ActivityLogger] Failed to log activity', {
+        path,
+        requestId,
+        ...getErrorDetails(insertError),
       });
+      return;
+    }
 
     logDebug('[ActivityLogger] ✅ Activity logged successfully', {
       path,
