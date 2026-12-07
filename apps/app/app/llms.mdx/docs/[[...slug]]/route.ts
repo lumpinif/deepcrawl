@@ -1,4 +1,5 @@
 import { getLLMText } from '@/lib/get-llm-text';
+import { absoluteUrl } from '@/lib/navigation-config';
 import { source } from '@/lib/source';
 
 // Next 16 already emits this route handler as SSG from generateStaticParams,
@@ -23,6 +24,8 @@ export async function GET(
   return new Response(await getLLMText(page), {
     headers: {
       'Content-Type': 'text/markdown; charset=utf-8',
+      // Search engines should index the HTML page, not its markdown copy.
+      Link: `<${absoluteUrl(page.url)}>; rel="canonical"`,
     },
   });
 }

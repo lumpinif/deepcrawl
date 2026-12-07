@@ -1,4 +1,3 @@
-import { OFFICIAL_APP_URL } from '@deepcrawl/runtime/urls';
 import type { Icon } from '@tabler/icons-react';
 import {
   IconBook,
@@ -9,9 +8,9 @@ import {
   IconUser,
 } from '@tabler/icons-react';
 import { BASE_APP_PATH } from '@/config';
+import { appUrl } from './app-url';
 
 export function absoluteUrl(path: string) {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? OFFICIAL_APP_URL;
   return `${appUrl}${path}`;
 }
 

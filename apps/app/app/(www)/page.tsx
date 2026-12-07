@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { HomeHeroSponsor } from '@/components/sponsors/home-hero-sponsor';
 import { Banner } from '@/components/www/banner';
 import { CreateDeepcrawlCliSection } from '@/components/www/sections/create-deepcrawl-cli';
@@ -7,6 +8,10 @@ import { Hero } from '@/components/www/sections/hero';
 import { Surfaces } from '@/components/www/sections/surfaces';
 import { ToolkitSuite } from '@/components/www/sections/toolkit-suite';
 import { ValueProp } from '@/components/www/sections/value-prop';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 export default function IndexPage() {
   return (
