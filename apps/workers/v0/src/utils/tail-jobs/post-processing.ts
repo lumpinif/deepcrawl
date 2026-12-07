@@ -15,7 +15,6 @@ import type {
   ReadSuccessResponse,
 } from '@deepcrawl/types/routers/read/types';
 import type { ORPCContext } from '@/lib/context';
-import { recordFailure } from '@/scheduled/failure-records';
 import { createActivityLogger } from '@/services/analytics/activity-logger.service';
 import { createResponseRecordService } from '@/services/response/response-record.service';
 import { getErrorDetails } from '@/utils/error-details';
@@ -131,12 +130,8 @@ export function schedulePostProcessing(
             responseContent: isGetMarkdown ? response : responseForHash, // store canonical content for dedup
           }));
 
-        if (success && !isResponseStored) {
-          await recordFailure(c.env, 'response-storage');
-        }
-
         // log activity
-        const isLogged = await activityLogger.logActivity({
+        await activityLogger.logActivity({
           path: joinedPath,
           requestId: c.var.requestId, // requestId is the same as the activity log id, use this instead of response.requestId since getMarkdown response doesn't have requestId
           success,
@@ -150,15 +145,11 @@ export function schedulePostProcessing(
           responseMetadata: success ? (dynamics ?? null) : response,
           error: success ? undefined : response,
         });
-        if (!isLogged) {
-          await recordFailure(c.env, 'activity-log');
-        }
       } catch (err) {
         logError(
           `[${joinedPath} Post-processing] failed`,
           getErrorDetails(err),
         );
-        await recordFailure(c.env, 'activity-log');
       }
     })(),
   );

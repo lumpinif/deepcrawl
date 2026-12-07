@@ -28,10 +28,9 @@ export class ActivityLogger {
   ) {}
 
   /**
-   * One-shot activity logging. Never throws: returns false when the log could
-   * not be written.
+   * One-shot activity logging
    */
-  async logActivity(params: LogActivityParams): Promise<boolean> {
+  async logActivity(params: LogActivityParams): Promise<void> {
     const {
       path,
       requestId,
@@ -70,7 +69,7 @@ export class ActivityLogger {
         requestId,
         ...getErrorDetails(insertError),
       });
-      return false;
+      return;
     }
 
     logDebug('[ActivityLogger] ✅ Activity logged successfully', {
@@ -78,7 +77,6 @@ export class ActivityLogger {
       requestId,
       requestTimestamp,
     });
-    return true;
   }
 }
 

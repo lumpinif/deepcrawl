@@ -1,17 +1,11 @@
 import app from './app';
-import { runHealthCheck } from './scheduled/health-check';
 import { cleanUpResponseRecords } from './scheduled/response-retention';
+import { runWeeklyCheck, WEEKLY_CHECK_CRON } from './scheduled/weekly-check';
 
 export default {
   fetch: app.fetch,
-  scheduled: async (controller, env, ctx) => {
-    try {
-      await cleanUpResponseRecords(env, controller.scheduledTime);
-    } catch (error) {
-      await runHealthCheck(env, ctx, { hasCleanupFailed: true });
-      // Rethrow so the cron run is recorded as failed.
-      throw error;
-    }
-    await runHealthCheck(env, ctx, { hasCleanupFailed: false });
-  },
+  scheduled: (controller, env) =>
+    controller.cron === WEEKLY_CHECK_CRON
+      ? runWeeklyCheck(env, controller.scheduledTime)
+      : cleanUpResponseRecords(env, controller.scheduledTime),
 } satisfies ExportedHandler<CloudflareBindings>;
