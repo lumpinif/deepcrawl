@@ -10,6 +10,7 @@ import { OpenDocsMenu } from '@/components/docs/open-docs-menu';
 import { getMDXComponents } from '@/components/mdx-components';
 import { DocsSponsors } from '@/components/sponsors/docs-sponsors';
 import { absoluteUrl } from '@/lib/navigation-config';
+import { siteConfig } from '@/lib/site-config';
 import { source } from '@/lib/source';
 
 export async function generateStaticParams() {
@@ -35,30 +36,24 @@ export async function generateMetadata(props: {
   return {
     title: `${doc.title}`,
     description: doc.description,
+    alternates: {
+      canonical: page.url,
+      types: { 'text/markdown': `${page.url}.mdx` },
+    },
     openGraph: {
       title: doc.title,
       description: doc.description,
       type: 'article',
+      locale: 'en_US',
+      siteName: siteConfig.name,
       url: absoluteUrl(page.url),
-      // images: [
-      //   {
-      //     url: `/og?title=${encodeURIComponent(
-      //       doc.title,
-      //     )}&description=${encodeURIComponent(doc.description)}`,
-      //   },
-      // ],
+      images: siteConfig.ogImage,
     },
     twitter: {
       card: 'summary_large_image',
       title: doc.title,
       description: doc.description,
-      // images: [
-      //   {
-      //     url: `/og?title=${encodeURIComponent(
-      //       doc.title,
-      //     )}&description=${encodeURIComponent(doc.description)}`,
-      //   },
-      // ],
+      images: siteConfig.ogImage,
       creator: '@felixlu1018',
     },
   };

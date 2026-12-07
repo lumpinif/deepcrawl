@@ -8,23 +8,12 @@ import { DeployAttributionBanner } from '@/components/deploy-attribution-banner'
 import { Providers } from '@/components/providers';
 import { META_THEME_COLORS, siteConfig } from '@/lib/site-config';
 
-const rawAppUrl = process.env.NEXT_PUBLIC_APP_URL;
-let metadataBaseUrl = new URL(siteConfig.url);
-
-if (rawAppUrl) {
-  try {
-    metadataBaseUrl = new URL(rawAppUrl);
-  } catch {
-    metadataBaseUrl = new URL(siteConfig.url);
-  }
-}
-
 export const metadata: Metadata = {
   title: {
     default: siteConfig.name,
     template: `%s - ${siteConfig.name}`,
   },
-  metadataBase: metadataBaseUrl,
+  metadataBase: new URL(siteConfig.url),
   description: siteConfig.description,
   keywords: [siteConfig.name, 'AI', 'Open Source', 'Toolkit', 'Agents'],
   authors: [
@@ -37,24 +26,15 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: metadataBaseUrl.href,
+    url: siteConfig.url,
     title: siteConfig.name,
     description: siteConfig.description,
     siteName: siteConfig.name,
-    // images: [
-    //   {
-    //     url: `${process.env.NEXT_PUBLIC_APP_URL}/opengraph-image.png`,
-    //     width: 1200,
-    //     height: 630,
-    //     alt: siteConfig.name,
-    //   },
-    // ],
   },
   twitter: {
     card: 'summary_large_image',
     title: siteConfig.name,
     description: siteConfig.description,
-    // images: [`${process.env.NEXT_PUBLIC_APP_URL}/opengraph-image.png`],
     creator: '@felixlu1018',
   },
   // icons: {
